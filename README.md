@@ -2,7 +2,7 @@
 
 ## Bài làm nhóm Delta · KitCheck
 
-KitCheck kiểm tra khay linh kiện 2×3, đánh dấu và đếm các ô cần bổ sung. [Báo cáo và lệnh chạy](REPORT.md) · [Thành viên và phân công](TEAM.md) · [Demo hai tình huống](docs/demo)
+KitCheck kiểm tra và kiểm kê khay linh kiện 2×3 bằng mạng `KitCNN` 4 lớp (`empty`, `washer`, `nut`, `bolt`), đếm ô cần bổ sung, đối chiếu định mức bộ và hỗ trợ cả CLI lẫn giao diện Web FastAPI. [Báo cáo và lệnh chạy](REPORT.md) · [Thành viên và phân công](TEAM.md) · [Demo 5 tình huống](docs/demo)
 
 **K5 · L3 · Track 4 · Day 18.** Làm cá nhân hoặc theo nhóm. Thời lượng trên lớp là 2 giờ.
 

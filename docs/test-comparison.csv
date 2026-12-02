@@ -1,0 +1,3 @@
+model,threshold,tp,fp,fn,tn,precision,recall,fpr,f2,accuracy,cls4_accuracy,false_ready_trays,false_alert_trays,exact_slot_match_trays
+logreg_intensity_texture,0.4,52,13,1,126,0.8,0.9811320754716981,0.09352517985611511,0.9386281588447654,0.9270833333333334,,1,7,20
+cnn_rgb_aug,0.5,53,0,0,139,1.0,1.0,0.0,1.0,1.0,0.9479166666666666,0,0,32

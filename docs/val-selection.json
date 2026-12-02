@@ -3,7 +3,7 @@
   "val_slots": 480,
   "candidates": [
     {
-      "features": "intensity",
+      "model": "logreg_intensity",
       "threshold": 0.2,
       "tp": 153,
       "fp": 49,
@@ -13,10 +13,16 @@
       "recall": 0.9807692307692307,
       "fpr": 0.15123456790123457,
       "f2": 0.9261501210653753,
-      "accuracy": 0.8916666666666667
+      "accuracy": 0.8916666666666667,
+      "trays": 80,
+      "trays_with_missing": 71,
+      "false_ready_trays": 1,
+      "complete_trays": 9,
+      "false_alert_trays": 7,
+      "exact_slot_match_trays": 39
     },
     {
-      "features": "intensity_texture",
+      "model": "logreg_intensity_texture",
       "threshold": 0.4,
       "tp": 150,
       "fp": 20,
@@ -26,10 +32,70 @@
       "recall": 0.9615384615384616,
       "fpr": 0.06172839506172839,
       "f2": 0.9445843828715366,
-      "accuracy": 0.9458333333333333
+      "accuracy": 0.9458333333333333,
+      "trays": 80,
+      "trays_with_missing": 71,
+      "false_ready_trays": 1,
+      "complete_trays": 9,
+      "false_alert_trays": 2,
+      "exact_slot_match_trays": 58
+    },
+    {
+      "model": "cnn_rgb_no_aug",
+      "threshold": 0.5,
+      "tp": 156,
+      "fp": 0,
+      "fn": 0,
+      "tn": 324,
+      "precision": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "f2": 1.0,
+      "accuracy": 1.0,
+      "trays": 80,
+      "trays_with_missing": 71,
+      "false_ready_trays": 0,
+      "complete_trays": 9,
+      "false_alert_trays": 0,
+      "exact_slot_match_trays": 80,
+      "exact_4cls_tray_matches": 59,
+      "cls4_accuracy": 0.94375,
+      "macro_f1": 0.9358516798532279
+    },
+    {
+      "model": "cnn_rgb_aug",
+      "threshold": 0.5,
+      "tp": 156,
+      "fp": 0,
+      "fn": 0,
+      "tn": 324,
+      "precision": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "f2": 1.0,
+      "accuracy": 1.0,
+      "trays": 80,
+      "trays_with_missing": 71,
+      "false_ready_trays": 0,
+      "complete_trays": 9,
+      "false_alert_trays": 0,
+      "exact_slot_match_trays": 80,
+      "exact_4cls_tray_matches": 66,
+      "cls4_accuracy": 0.9708333333333333,
+      "macro_f1": 0.9665256469135226
     }
   ],
-  "selected_features": "intensity_texture",
-  "selected_threshold": 0.4,
-  "elapsed_seconds": 17.29
+  "locked_baseline": {
+    "model": "logreg_intensity_texture",
+    "threshold": 0.4,
+    "path": "models/baseline_logreg.json"
+  },
+  "selected_model": {
+    "model": "cnn_rgb_aug",
+    "threshold": 0.5,
+    "best_epoch": 21,
+    "params": 26992,
+    "path": "models/kitcheck.pt"
+  },
+  "elapsed_seconds": 152.94
 }

@@ -1,5 +1,6 @@
 {
-  "features": "intensity_texture",
+  "kind": "logreg",
+  "features": "logreg_intensity_texture",
   "mean": [
     0.16570629882812488,
     0.06827962239583338,

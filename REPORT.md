@@ -1,65 +1,98 @@
-# KitCheck · Kiểm tra khay linh kiện 6 ô
+# KitCheck · Kiểm tra và kiểm kê khay linh kiện 6 ô
 
 Nhóm Delta · Cao Phạm Thành Đạt (2A202603970) và Lê Phạm Thành Đạt (2A202604027). [Phân công](TEAM.md)
 
 ## 1. Ý tưởng
 
-KitCheck hỗ trợ người trực phòng thực hành kiểm bộ linh kiện trước khi bàn giao cho nhóm tiếp theo. Người dùng chụp từ trên xuống một khay 2×3 theo bố cục cố định. App xác định ô cần bổ sung, đếm số ô thiếu và hiển thị thông báo khi cả sáu ô có linh kiện. Nhóm đặt mục tiêu phát hiện ít nhất 90% ô trống và báo nhầm tối đa 20% ô có linh kiện trên dữ liệu chưa thấy. Bỏ qua ô trống khiến bộ linh kiện thiếu khi bàn giao; báo nhầm khiến người trực phải kiểm thêm.
+KitCheck hỗ trợ người trực phòng thực hành kiểm tra nhanh bộ linh kiện trên khay 2×3 (`A1–A3`, `B1–B3`) trước khi bàn giao cho nhóm tiếp theo. Người dùng chụp từ trên xuống hoặc tải ảnh khay tỉ lệ 3:2 lên ứng dụng (CLI hoặc Web UI). App đồng thời giải hai bài toán: (1) phát hiện và đếm các ô bị thiếu linh kiện, và (2) nhận diện loại linh kiện trong từng ô (`washer`, `nut`, `bolt`) để kiểm kê số lượng và đối chiếu với định mức bộ chuẩn nếu được bật.
+
+Mục tiêu sử dụng thực tế: ở cấp ô, phát hiện ít nhất **90% ô trống** (`Recall ≥ 0,90`), báo nhầm tối đa **5% ô có linh kiện** (`FPR ≤ 0,05`) và phân loại đúng **≥ 90%** qua cả 4 lớp; ở cấp khay, không để lọt khay thiếu khi bàn giao (`false_ready_trays = 0`) và hạn chế tối đa cảnh báo giả trên khay đã đủ (`false_alert_trays`).
 
 ## 2. Dữ liệu (data card)
 
-Bộ dữ liệu KitCheck gồm 432 ảnh RGB 384×256 tự sinh trên máy bằng NumPy và Pillow. Mỗi ảnh mô phỏng một khay có sáu ô, mỗi ô trống hoặc chứa một vòng đệm (`washer`), đai ốc (`nut`) hay bu-lông (`bolt`). Mỗi phiên có seed, tông nền, hướng sáng, độ mờ, độ nhiễu và tần suất vết bẩn riêng. Vị trí, góc xoay, kích cỡ và tương phản của linh kiện thay đổi theo ảnh. Dữ liệu tự tạo, chia sẻ theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), không dùng ảnh tải về hoặc thông tin cá nhân.
+Bộ dữ liệu KitCheck gồm **432 ảnh RGB 384×256** (tổng **2.592 ô**) tự sinh hoàn toàn trên máy bằng NumPy và Pillow qua [src/dataset.py](src/dataset.py). Mỗi ảnh mô phỏng khay 6 ô; mỗi ô ở trạng thái `empty` hoặc chứa một linh kiện `washer` (vòng đệm), `nut` (đai ốc) hay `bolt` (bu-lông). Mỗi phiên (`session`) có seed, bảng màu nền, hướng sáng, độ mờ Gaussian, mức nhiễu và tần suất vết bẩn riêng biệt; từng ảnh thay đổi vị trí, góc quay, kích cỡ và độ tương phản. Dữ liệu tự tạo 100%, chia sẻ theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), không dùng ảnh tải ngoài hay dữ liệu cá nhân.
 
-| Tập | Phiên | Ảnh khay | Ô | Nguồn |
-|---|---:|---:|---:|---|
-| Train | 16 | 320 | 1.920 | `session-101`–`session-116` |
-| Val | 5 | 80 | 480 | `session-201`–`session-205` |
-| Test | 4 | 32 | 192 | `session-301`–`session-304` |
+| Tập | Phiên | Ảnh khay | Tổng ô | `empty` | `washer` | `nut` | `bolt` | Nguồn |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Train | 16 | 320 | 1.920 | 572 | 474 | 445 | 429 | `session-101`–`session-116` |
+| Val | 5 | 80 | 480 | 156 | 106 | 103 | 115 | `session-201`–`session-205` |
+| Test | 4 | 32 | 192 | 53 | 43 | 60 | 36 | `session-301`–`session-304` |
 
-Gán nhãn tự động ngay lúc vẽ theo loại linh kiện đã đặt vào từng ô, ghi trong `manifest.csv` theo thứ tự A1–A3, B1–B3. Các nguồn được gán vào từng tập trước khi sinh ảnh; không có phiên nào xuất hiện ở hai tập. Trước khi đo, đối chiếu trực quan từng ảnh trong [bốn bảng rà nhãn test](docs/label-review) với sáu nhãn tương ứng. Qua 32 ảnh và 192 ô, không có nhãn cần sửa. Các trường hợp có vết vòng trên ô trống hoặc linh kiện nhạt vẫn giữ nhãn theo hình vẽ kiểm tra được.
+Nhãn được ghi tự động tại thời điểm sinh vào `manifest.csv` theo thứ tự `A1–A3, B1–B3`. Các `source` (phiên) được phân vào `train` / `val` / `test` tách biệt trước khi tạo ảnh và chỉ áp dụng augmentation trong lúc huấn luyện trên `train`, bảo đảm **0% rò rỉ** giữa các tập. Trước khi đo kiểm, toàn bộ 32 ảnh test (192 ô) đã được rà trực quan trên [bốn bảng rà nhãn test](docs/label-review) để xác nhận nhãn khớp hình ảnh và các ca khó có vết bẩn hay linh kiện nhạt màu.
 
 ## 3. Model và train
 
-Bài toán là phân loại nhị phân từng ô, lấy **ô trống** làm lớp dương. Với bố cục cố định, mỗi ô dùng crop xám 80×80 quanh tâm định trước. Tập đặc trưng đầy đủ gồm 31 giá trị, đại diện cho độ tối so với trung vị nền ô, biến thiên độ sáng cục bộ và gradient dọc/ngang. Hồi quy logistic phù hợp với số mẫu nhỏ và mô hình chỉ cần lưu hệ số, bias, thống kê chuẩn hóa và ngưỡng trong [kitcheck.json](models/kitcheck.json).
+Nhóm nâng cấp từ baseline hồi quy logistic nhị phân dùng 31 đặc trưng ảnh xám (`logreg_intensity_texture`) lên mạng CNN 2D đa lớp **`KitCNN`** ([src/model.py](src/model.py), **26.992 tham số**, file weights [models/kitcheck.pt](models/kitcheck.pt)) xử lý trực tiếp từng crop RGB **80×80** quanh 6 tâm ô cố định để phân loại **4 lớp** (`empty`, `washer`, `nut`, `bolt`).
 
-Chuẩn hóa bằng trung bình và độ lệch chuẩn trên train. Tối ưu binary cross-entropy với gradient descent toàn tập 600 bước, learning rate 0,10, L2 0,005 và tham số khởi tạo bằng 0. Hai phiên bản dùng cùng dữ liệu. Trên val, thử ngưỡng từ 0,10 đến 0,90 cách nhau 0,05 và chọn cấu hình có F2 cao nhất vì F2 ưu tiên recall. Mô hình có đặc trưng texture thắng ở ngưỡng **0,40**. Lượt train và chọn ngưỡng ghi nhận **17,29 giây** trên CPU Windows với Python 3.14. Xem [log train](docs/train-log.csv), [bảng ngưỡng](docs/val-thresholds.csv) và [cấu hình đã chốt](docs/val-selection.json).
+- **Lý do chọn kiến trúc và kích thước:** Giữ nguyên 3 kênh RGB giúp bảo toàn tương phản màu giữa linh kiện nhạt màu (`muted`) và nền khay — điểm yếu từng làm mô hình ảnh xám báo nhầm hàng loạt; 4 lớp `Conv2d + BatchNorm + MaxPool` kết hợp `AdaptiveAvgPool + AdaptiveMaxPool` nắm bắt được cả biên dạng hình học (vòng tròn, lục giác, thân ren) lẫn vết nhiễu nền. Lớp đầu dùng `stride=2` giúp quá trình train trên CPU hoàn tất nhanh gọn (~74 giây cho 1 lượt CNN, tổng ~153 giây cho cả 4 thí nghiệm) và suy luận chỉ ~10 ms/khay.
+- **Cấu hình huấn luyện & chốt ngưỡng trên val:** Tối ưu `CrossEntropyLoss` bằng `AdamW` (`lr=3e-3`, `weight_decay=1e-4`), lịch `OneCycleLR` (`max_lr=4e-3`), `batch_size=64`, 25 epoch; augmentation trên `train` gồm lật ngang/dọc ngẫu nhiên (`p=0,5`) và biến thiên độ sáng/tương phản (`gain ∈ [0,85; 1,15]`, `bias ∈ [-0,05; 0,05]`). Checkpoint tốt nhất theo `(cls4_accuracy, F2)` trên `val` đạt ở **epoch 21**. Sau đó quét ngưỡng `P(empty)` từ `0,10` đến `0,90` (bước `0,05`) trên `val` theo tiêu chí ưu tiên `F2`, độ khớp cả 6 ô trên khay và điểm cân bằng `0,50` → chốt ngưỡng **`0,50`** (cho `F2 = 1,0000`, `0` lỗi phát hiện trống trên cả 480 ô val). Xem [log train](docs/train-log.csv), [bảng ngưỡng val](docs/val-thresholds.csv) và [cấu hình đã chốt](docs/val-selection.json).
 
 ## 4. Đo trung thực
 
-Kết quả test: Recall = 0.981132
+Kết quả test: Recall = 1.000000
 
-Đo checkpoint đã chốt ở ngưỡng **0,40** trên 32 ảnh, 4 phiên riêng và 192 ô. Mô hình tìm thấy 52/53 ô trống. Có 13/139 ô có linh kiện bị báo trống; precision **0,8000**, FPR **0,0935**, accuracy **0,9271** và F2 **0,9386**. Kết quả đạt hai mục tiêu cấp ô. Ở cấp khay, app báo đủ nhầm **1/25 khay thiếu**, báo thiếu nhầm **7/7 khay đủ** và khớp chính xác cả sáu ô ở **20/32 khay**. Với kết quả này, cảnh báo cần người trực xác nhận trước khi bàn giao. [Log và mã băm checkpoint](docs/test-metrics.txt) · [Dự đoán từng ô](docs/test-predictions.csv)
+Đo một lượt duy nhất trên **32 ảnh / 4 phiên riêng / 192 ô** của tập `test` sau khi khóa `KitCNN` ([models/kitcheck.pt](models/kitcheck.pt)) và ngưỡng **`0,50`**:
 
-Trong 14 lỗi, có 13 báo thiếu nhầm (FP) và một bỏ sót ô trống (FN). Các ảnh crop bên dưới ghi ID ảnh, ô, nhãn và điểm trống.
+- **Phát hiện ô trống (nhị phân, lớp dương `empty`):** `TP = 53`, `FP = 0`, `FN = 0`, `TN = 139`; **Recall = 1,0000**, **Precision = 1,0000**, **FPR = 0,0000**, **F2 = 1,0000**, **Accuracy = 1,0000**. Ở cấp khay: **0/25** khay thiếu bị báo đủ nhầm (`false_ready_trays = 0`), **0/7** khay đủ bị báo thiếu nhầm (`false_alert_trays = 0`, khắc phục triệt để mức `7/7` của baseline cũ) và khớp đúng trạng thái đủ/thiếu cả 6 ô ở **32/32 khay**.
+- **Nhận diện 4 lớp (`empty`, `washer`, `nut`, `bolt`):** **Accuracy 4 lớp = 0,9479** (182/192 ô đúng), **Macro F1 = 0,9504**, khớp tuyệt đối cả 6 ô theo đúng từng loại linh kiện ở **22/32 khay**. Trong đó `empty` (`53/53`, `F1 = 1,0000`) và `bolt` (`36/36`, `F1 = 1,0000`) không có lỗi nào; toàn bộ **10 lỗi** trên tập test nằm ở cặp `washer` (`F1 = 0,8864`) và `nut` (`F1 = 0,9153`). Xem [log test](docs/test-metrics.txt) và [dự đoán từng ô](docs/test-predictions.csv).
 
-| Ảnh / ô | Thực tế → dự đoán | Giải thích dựa trên ảnh |
-|---|---|---|
-| `session-303-06` / A2 | Trống → có linh kiện (0,310) | Vết cong đậm trong ô trống tạo biên gần giống vòng đệm. A2 là ô trống duy nhất, nên app báo đủ nhầm cả khay này. |
-| `session-302-00` / A1 | Bu-lông → trống (0,612) | Bu-lông nhỏ và gần màu nền lục, nên phần thân và ren có ít biên mạnh trong ảnh xám. |
-| `session-304-04` / B3 | Vòng đệm → trống (0,898) | Vòng đệm sáng và phần lòng có màu gần nền sáng. Đặc trưng vùng tối yếu, điểm trống vượt ngưỡng xa. |
-| `session-302-06` / A3 | Đai ốc → trống (0,882) | Đai ốc nhỏ, màu gần nền xanh và cạnh mờ. Tín hiệu gradient bị mất sau khi quy về ảnh xám. |
+Phân tích 4 lỗi đại diện trong tổng số **10 lỗi thật trên tập test** (toàn bộ 10 lỗi được minh họa ở ảnh crop và ma trận nhầm lẫn bên dưới):
 
-![Ảnh crop của toàn bộ 14 lỗi test](docs/errors/all-test-errors.png)
+| Ảnh / ô | Thực tế → dự đoán | Độ tin cậy | Giải thích dựa trên ảnh crop thực tế |
+|---|---|---:|---|
+| `session-301-06` / A1 | `washer` → `nut` | 0,733 | Một vết cong sẫm trên nền nằm chạm mép trái của vòng đệm sáng màu, phá vỡ đường biên tròn khiến mô hình nhận nhầm thành cạnh góc của đai ốc. |
+| `session-303-05` / B2 | `washer` → `nut` | 0,625 | Vòng đệm kích thước rất nhỏ và độ tương phản yếu trên nền tím nhạt; sau lớp conv đầu `stride=2`, thông tin đường cong viền bị suy giảm nên dễ nhầm với đai ốc nhỏ. |
+| `session-302-06` / A3 | `nut` → `washer` | 0,507 | Đai ốc nhỏ màu lục nhạt gần trùng màu nền; kết hợp làm mờ Gaussian làm 6 đỉnh lục giác bị trơn thành hình khuyên tròn gần giống vòng đệm (`p_empty = 0,002`). |
+| `session-304-04` / B1 | `nut` → `washer` | 0,966 | Đai ốc sẫm xoay góc khiến phép nội suy xoay + viền sáng bên trong tạo cảm giác bo tròn đồng tâm giống vòng đệm dày. |
+
+| Toàn bộ 10 lỗi trên test | Ma trận nhầm lẫn 4 lớp |
+|---|---|
+| ![Ảnh crop toàn bộ 10 lỗi trên test](docs/errors/all-test-errors.png) | ![Ma trận nhầm lẫn 4 lớp trên test](docs/errors/confusion-matrix.png) |
 
 ## 5. App
 
-CLI đọc một ảnh ngang tỉ lệ 3:2, đưa về khung 384×256, dùng checkpoint tính điểm trống cho sáu ô, rồi so sánh với ngưỡng 0,40. Nếu có ô bị báo trống, CLI in số lượng và mã ô cần bổ sung. Nếu đủ, CLI in trạng thái có thể bàn giao. Ảnh PNG kết quả đánh dấu xanh các ô có linh kiện, đỏ các ô cần bổ sung và ghi điểm từng ô. Ảnh demo lấy từ validation, với hai trường hợp khay đủ và khay thiếu B3.
+[src/app.py](src/app.py) và [src/web.py](src/web.py) triển khai đầy đủ 3 giao diện dùng chung một lõi suy luận & luật nghiệp vụ:
 
-| Khay đủ | Khay thiếu B3 |
+1. **CLI kiểm tra ảnh đơn & kiểm định mức bộ (`--recipe`):** Đọc ảnh 3:2, nhận diện cả 6 ô trong ~10 ms, đếm số lượng từng loại (`washer`, `nut`, `bolt`, `empty`), đối chiếu với định mức chuẩn nếu truyền `--recipe washer=2,nut=2,bolt=2`, xuất ảnh PNG đánh dấu từng ô và in quyết định (`ĐỦ 6 Ô · CÓ THỂ BÀN GIAO`, `BỔ SUNG k Ô`, hoặc `ĐỦ 6 Ô NHƯNG SAI ĐỊNH MỨC`).
+2. **CLI kiểm tra hàng loạt thư mục (`--batch-csv`):** Duyệt toàn bộ ảnh khay của một ca trực, tổng hợp số khay đủ / thiếu / sai định mức và xuất bảng CSV đối soát.
+3. **Giao diện Web FastAPI (`--serve`):** Bảng điều khiển trực quan tại `http://127.0.0.1:8000` hỗ trợ tải ảnh hoặc bấm thử nhanh các khay mẫu từ `val`, bật/tắt kiểm tra theo định mức bộ, hiển thị banner cảnh báo, bộ đếm 4 loại linh kiện, ảnh đánh dấu và bảng chi tiết 6 ô.
+
+Demo bao gồm đầy đủ tình huống **ca đúng**, **ca khó có vết bẩn ở ô trống**, **kiểm tra sai định mức bộ**, **ca sai trên val** và **giao diện web**:
+
+| Ca đúng: Đủ 6 ô | Ca đúng & khó: Thiếu B3 (có vết bẩn) | Sai định mức bộ (2-2-2) |
+|---|---|---|
+| ![Demo khay đủ 6 ô](docs/demo/khay-du.png) | ![Demo khay thiếu ô B3 dù có vết bẩn](docs/demo/khay-thieu.png) | ![Demo khay đủ 6 ô nhưng sai định mức](docs/demo/khay-sai-dinh-muc.png) |
+
+| Ca sai trên val (`session-204-08`) | Giao diện Web FastAPI |
 |---|---|
-| ![Ảnh đầu ra khi app báo đủ](docs/demo/khay-du.png) | ![Ảnh đầu ra khi app báo thiếu B3](docs/demo/khay-thieu.png) |
+| ![Demo ca sai trên val ở ô A3](docs/demo/ca-sai-val.png) | ![Ảnh chụp giao diện Web KitCheck](docs/demo/web-ui.png) |
+
+*(Giải thích ca sai ở `session-204-08`: ô A3 có bu-lông màu nhạt nằm đè lên vết vòng cong sẫm của nền nên mô hình dự đoán nhầm sang `nut` với độ tin cậy thấp `0,43`.)*
 
 ## 6. Thử nghiệm thêm (tuỳ chọn)
 
-Trên cùng 480 ô validation, mô hình chỉ dùng 10 đặc trưng sáng/tối tốt nhất ở ngưỡng 0,20, đạt F2 0,9262, recall 0,9808 và 49 FP. Thêm 21 đặc trưng texture và biến thiên cục bộ, mô hình tốt nhất ở ngưỡng 0,40 đạt F2 0,9446, recall 0,9615 và 20 FP. Nhóm giữ cấu hình đầy đủ vì giảm 29 báo nhầm trên val với mức giảm recall khoảng 1,9 điểm phần trăm. [Bảng so sánh](docs/val-selection.json)
+Nhóm thực hiện so sánh công bằng **4 phiên bản** trên cùng 480 ô `val` (giữ nguyên dữ liệu `val` và `test`, thay đổi từng yếu tố một) và đo đối chứng hai mô hình đã chốt độc lập trên cùng 192 ô `test` ([docs/val-selection.json](docs/val-selection.json), [docs/test-comparison.csv](docs/test-comparison.csv)):
+
+| Phiên bản | Thay đổi so với trước | Ngưỡng (chốt trên val) | Val F2 (ô trống) | Val 4-class Acc | Test Recall / FPR | Test `false_alert_trays` | Test 4-class Acc |
+|---|---|---:|---:|---:|---|---:|---:|
+| `logreg_intensity` | 10 đặc trưng độ tối ảnh xám | 0,20 | 0,9262 | – | – | – | – |
+| `logreg_intensity_texture` | +21 đặc trưng texture/gradient (baseline cũ) | 0,40 | 0,9446 | – | 0,9811 / 0,0935 | 7 / 7 | – |
+| `cnn_rgb_no_aug` | Đổi sang `KitCNN` học trực tiếp crop RGB 80×80 | 0,50 | 1,0000 | 0,9438 | – | – | – |
+| **`cnn_rgb_aug` (chọn)** | **+Augmentation trên `train` (flip + sáng/tương phản)** | **0,50** | **1,0000** | **0,9708** | **1,0000 / 0,0000** | **0 / 7** | **0,9479** |
+
+Kết quả cho thấy việc chuyển sang `KitCNN` xử lý RGB trực tiếp giải quyết triệt để vấn đề linh kiện nhạt màu bị mất tín hiệu trên ảnh xám (kéo `false_alert_trays` từ `7/7` xuống `0/7` trên test), đồng thời augmentation chỉ áp dụng trên `train` giúp nâng độ chính xác phân loại 4 lớp trên `val` từ `94,38%` lên `97,08%` (`59/80` → `66/80` khay khớp trọn vẹn 4 lớp).
 
 ## 7. Hạn chế và bước tiếp
 
-Ảnh test dùng cùng bộ sinh với train, chỉ thay phiên, nên chưa đo được chất lượng trên ảnh thật. Khay lệch góc hoặc khác kích thước làm crop sai tâm; các vết lạ, bóng đổ và linh kiện nhỏ dễ gây nhầm. Nếu có thêm một tuần, thu thập ảnh thật của khay đủ và khay thiếu theo từng buổi, thêm chuẩn căn góc và đặt mục tiêu cấp khay trước khi chọn lại ngưỡng trên validation.
+1. **Dữ liệu tổng hợp (synthetic):** Toàn bộ 432 ảnh vẫn được sinh bằng `src/dataset.py`, chưa có ảnh chụp camera thật ngoài phòng lab với ánh sáng chói, bóng đổ phức tạp hoặc phản xạ kim loại.
+2. **Giả định bố cục cố định:** App yêu cầu ảnh ngang tỉ lệ 3:2 có khay nằm ngay ngắn quanh 6 tâm định trước; nếu khay đặt nghiêng góc hoặc chụp lệch khung, crop 80×80 sẽ cắt lệch linh kiện.
+3. **Nhầm lẫn `washer` ↔ `nut` ở kích thước nhỏ:** Do lớp conv đầu dùng `stride=2`, các chi tiết lục giác nhỏ hoặc mờ dễ mất góc cạnh, tạo ra toàn bộ 10 lỗi trên test (và ca sai `session-204-08/A3` khi linh kiện trùng vết bẩn).
+
+**Hướng phát triển nếu có thêm 1 tuần:** Tự chụp 120–180 ảnh khay linh kiện thật bằng điện thoại qua nhiều buổi và mặt bàn khác nhau (chia tách nguồn để làm tập `test` thật), thêm bước phát hiện/căn chỉnh khung khay tự động (biến đổi phối cảnh 4 góc hoặc detector) trước khi cắt 6 ô, và thử nghiệm bỏ `stride=2` ở lớp đầu kèm tăng độ phân giải crop để phân biệt tốt hơn `washer` và `nut` cỡ nhỏ.
 
 ## 8. Cách chạy lại
 
-Chạy từ gốc repo với Python 3.12–3.14. Dataset, model và log đã có trong Git. Dùng các lệnh dưới đây để cài, tái tạo dữ liệu, train và đo lại. Dùng `python src/audit.py` để tạo lại các bảng rà nhãn test. CLI ghi ảnh vào `runs/kitcheck.png` nếu không chỉ định đầu ra.
+Chạy các lệnh dưới đây từ gốc repo (khuyến nghị Python 3.10–3.14; trên Windows cần cài PyTorch CPU/CUDA tương thích với `requirements.txt`):
 
 ```sh
 python -m pip install -r requirements.txt
@@ -67,8 +100,13 @@ python src/dataset.py
 python src/audit.py
 python src/train.py
 python src/evaluate.py
-python src/app.py dataset/val/session-203-03.jpg --output runs/kitcheck.png
-python -X utf8 verify.py
+python src/app.py dataset/val/session-203-00.jpg --output runs/khay-du.png
+python src/app.py dataset/val/session-203-03.jpg --output runs/khay-thieu.png
+python src/app.py dataset/val/session-203-00.jpg --recipe washer=2,nut=2,bolt=2 --output runs/khay-recipe.png
+python src/app.py dataset/val --batch-csv runs/val-batch.csv
+python src/app.py --serve --port 8000
+python -m unittest discover -s tests -v
+python verify.py
 ```
 
-Các manifest nằm ở `dataset/{train,val,test}/manifest.csv`. Trọng số, thống kê chuẩn hóa và ngưỡng nằm trong `models/kitcheck.json`. Với ảnh khác, căn bố cục khay theo ảnh nguồn mẫu trước khi chạy. [Ảnh nguồn mẫu](dataset/val/session-203-03.jpg)
+Các manifest nằm tại `dataset/{train,val,test}/manifest.csv`. Trọng số chính nằm tại [models/kitcheck.pt](models/kitcheck.pt) (~115 KB) và baseline đối chứng nằm tại [models/baseline_logreg.json](models/baseline_logreg.json). Khi chạy `--serve`, mở trình duyệt tại `http://127.0.0.1:8000`.
