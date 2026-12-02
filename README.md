@@ -1,5 +1,9 @@
 # Lab N18 · App thị giác của riêng bạn
 
+## Bài làm nhóm Delta · KitCheck
+
+KitCheck kiểm tra khay linh kiện 2×3, đánh dấu và đếm các ô cần bổ sung. [Báo cáo và lệnh chạy](REPORT.md) · [Thành viên và phân công](TEAM.md) · [Demo hai tình huống](docs/demo)
+
 **K5 · L3 · Track 4 · Day 18.** Làm cá nhân hoặc theo nhóm. Thời lượng trên lớp là 2 giờ.
 
 Tự chuẩn bị một bộ dữ liệu, train hoặc fine-tune mô hình trên bộ đó, rồi làm app dùng mô hình để đếm, cảnh báo hoặc hỗ trợ một quyết định. Xem [checkpoint](CHECKPOINTS.md), [quy định](RULES.md), [cách nộp](SUBMISSION.md) và [rubric](RUBRIC.md).

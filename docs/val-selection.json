@@ -1,0 +1,35 @@
+{
+  "train_slots": 1920,
+  "val_slots": 480,
+  "candidates": [
+    {
+      "features": "intensity",
+      "threshold": 0.2,
+      "tp": 153,
+      "fp": 49,
+      "fn": 3,
+      "tn": 275,
+      "precision": 0.7574257425742574,
+      "recall": 0.9807692307692307,
+      "fpr": 0.15123456790123457,
+      "f2": 0.9261501210653753,
+      "accuracy": 0.8916666666666667
+    },
+    {
+      "features": "intensity_texture",
+      "threshold": 0.4,
+      "tp": 150,
+      "fp": 20,
+      "fn": 6,
+      "tn": 304,
+      "precision": 0.8823529411764706,
+      "recall": 0.9615384615384616,
+      "fpr": 0.06172839506172839,
+      "f2": 0.9445843828715366,
+      "accuracy": 0.9458333333333333
+    }
+  ],
+  "selected_features": "intensity_texture",
+  "selected_threshold": 0.4,
+  "elapsed_seconds": 17.29
+}
